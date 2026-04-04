@@ -364,7 +364,9 @@
 
         if (response && response.success) {
           item.analysis = response.analysis;
-          item.analysis.flipPotential = AIResearch.computeFlipPotential(item.currentBid, item.analysis);
+          // Compute flip potential inline (avoid dependency on AIResearch in content script)
+          const mid = (item.analysis.estimatedValueLow + item.analysis.estimatedValueHigh) / 2;
+          item.analysis.flipPotential = item.currentBid && mid ? Math.round(((mid - item.currentBid) / item.currentBid) * 100) : null;
         } else {
           item.error = response?.error || 'Analysis failed';
         }
