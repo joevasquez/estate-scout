@@ -31,8 +31,38 @@ Respond in EXACTLY this JSON format (no markdown, no code blocks, just raw JSON)
 }`;
 }
 
-// ─── Claude API Call ───
+// ─── Claude API Call (via OpenClaw local proxy to avoid CORS) ───
 async function callClaude(apiKey, item) {
+  // Try OpenClaw local proxy first (no CORS issues), fall back to direct API
+  const openclawUrl = 'http://127.0.0.1:18789/v1/chat/completions';
+  const openclawToken = await getOpenClawToken();
+
+  if (openclawToken) {
+    try {
+      const response = await fetch(openclawUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${openclawToken}`
+        },
+        body: JSON.stringify({
+          model: 'anthropic/claude-sonnet-4-20250514',
+          max_tokens: 1024,
+          messages: [{ role: 'user', content: buildPrompt(item) }]
+        })
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        return data.choices[0].message.content;
+      }
+    } catch (e) {
+      // OpenClaw not available, fall back to direct API
+      console.log('OpenClaw proxy unavailable, falling back to direct API:', e.message);
+    }
+  }
+
+  // Direct Anthropic API fallback
   const response = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: {
@@ -58,6 +88,15 @@ async function callClaude(apiKey, item) {
 
   const data = await response.json();
   return data.content[0].text;
+}
+
+// ─── Get OpenClaw Token ───
+async function getOpenClawToken() {
+  return new Promise((resolve) => {
+    chrome.storage.local.get({ openclawToken: '' }, (result) => {
+      resolve(result.openclawToken || null);
+    });
+  });
 }
 
 // ─── OpenAI API Call ───
@@ -204,7 +243,17 @@ chrome.runtime.onInstalled.addListener((details) => {
       autoScan: false,
       maxItems: 20,
       scanHistory: [],
-      watchlist: []
+      watchlist: [],
+      openclawToken: 'e4d11a95dded4c80170ab3bbeee42a59c9f18b9d093554d8'
+    });
+  } else if (details.reason === 'update') {
+    // Ensure OpenClaw token is set on updates too
+    chrome.storage.local.get({ openclawToken: '' }, (result) => {
+      if (!result.openclawToken) {
+        chrome.storage.local.set({
+          openclawToken: 'e4d11a95dded4c80170ab3bbeee42a59c9f18b9d093554d8'
+        });
+      }
     });
   }
 });

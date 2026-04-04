@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Estate Scout",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "description": "AI-powered research assistant for estate sale browsing. Analyzes auction items and estimates market value in real-time.",
   "permissions": [
     "storage",
@@ -11,7 +11,8 @@
     "https://www.auctionninja.com/*",
     "https://auctionninja.com/*",
     "https://api.anthropic.com/*",
-    "https://api.openai.com/*"
+    "https://api.openai.com/*",
+    "http://127.0.0.1:18789/*"
   ],
   "background": {
     "service_worker": "background/service-worker.js"
