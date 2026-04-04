@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Estate Scout</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup">
+    <!-- Header -->
+    <div class="header">
+      <div class="header-left">
+        <span class="logo">🔍</span>
+        <div>
+          <div class="title">Estate Scout</div>
+          <div class="version">v1.0 · AI Research Assistant</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Status -->
+    <div class="status-bar" id="status-bar">
+      <div class="status-dot" id="status-dot"></div>
+      <span id="status-text">Checking...</span>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="section">
+      <div class="section-title">Quick Actions</div>
+      <div class="actions">
+        <button class="btn btn-primary" id="btn-scan">
+          <span class="btn-icon">⚡</span>
+          Scan Current Page
+        </button>
+        <button class="btn" id="btn-toggle-sidebar">
+          <span class="btn-icon">📊</span>
+          Toggle Sidebar
+        </button>
+      </div>
+    </div>
+
+    <!-- API Settings -->
+    <div class="section">
+      <div class="section-title">API Configuration</div>
+      <div class="form-group">
+        <label class="form-label">Provider</label>
+        <div class="toggle-group">
+          <button class="toggle-btn active" data-provider="claude" id="toggle-claude">Claude</button>
+          <button class="toggle-btn" data-provider="openai" id="toggle-openai">OpenAI</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">API Key</label>
+        <div class="input-group">
+          <input type="password" class="input" id="api-key-input" placeholder="Enter your API key...">
+          <button class="input-btn" id="toggle-key-vis" title="Show/hide key">👁</button>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-sm" id="btn-save-key">Save Key</button>
+        <button class="btn btn-sm btn-outline" id="btn-test-key">Test Connection</button>
+      </div>
+      <div class="form-message" id="api-message"></div>
+    </div>
+
+    <!-- Recent Scans -->
+    <div class="section">
+      <div class="section-title">Recent Scans</div>
+      <div class="history-list" id="history-list">
+        <div class="empty-history">No scans yet</div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+      <a class="footer-link" id="open-options">Advanced Settings</a>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

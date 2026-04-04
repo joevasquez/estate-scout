@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Estate Scout · Settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="options-page">
+    <!-- Header -->
+    <div class="header">
+      <div class="header-content">
+        <span class="logo">🔍</span>
+        <div>
+          <h1 class="title">Estate Scout Settings</h1>
+          <p class="subtitle">Configure your AI-powered research assistant</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="content">
+      <!-- API Configuration -->
+      <div class="card">
+        <h2 class="card-title">🔑 API Configuration</h2>
+        <p class="card-desc">Choose your AI provider and enter your API key. Your key is stored locally and never shared.</p>
+
+        <div class="form-group">
+          <label class="form-label">AI Provider</label>
+          <div class="radio-group">
+            <label class="radio-option">
+              <input type="radio" name="provider" value="claude" id="radio-claude">
+              <div class="radio-content">
+                <div class="radio-title">Claude (Anthropic)</div>
+                <div class="radio-desc">Recommended — excellent at identifying antiques and providing detailed analysis</div>
+              </div>
+            </label>
+            <label class="radio-option">
+              <input type="radio" name="provider" value="openai" id="radio-openai">
+              <div class="radio-content">
+                <div class="radio-title">OpenAI (GPT-4o Mini)</div>
+                <div class="radio-desc">Fast and cost-effective — good general-purpose analysis</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">API Key</label>
+          <div class="input-row">
+            <input type="password" class="input input-lg" id="api-key" placeholder="Enter your API key...">
+            <button class="btn btn-icon" id="toggle-vis" title="Show/Hide">👁</button>
+          </div>
+          <div class="form-hint" id="key-hint">Your key is encrypted and stored locally only.</div>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn-primary" id="save-api">Save API Settings</button>
+          <button class="btn btn-outline" id="test-api">Test Connection</button>
+        </div>
+        <div class="form-message" id="api-msg"></div>
+      </div>
+
+      <!-- Scanning Preferences -->
+      <div class="card">
+        <h2 class="card-title">⚙️ Scanning Preferences</h2>
+
+        <div class="form-group">
+          <label class="form-label">Deal Threshold (%)</label>
+          <div class="slider-group">
+            <input type="range" class="slider" id="deal-threshold" min="10" max="200" step="10" value="50">
+            <span class="slider-value" id="deal-threshold-value">50%</span>
+          </div>
+          <div class="form-hint">Items with flip potential above this threshold get a "Hot Deal" badge.</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Max Items Per Scan</label>
+          <div class="slider-group">
+            <input type="range" class="slider" id="max-items" min="5" max="50" step="5" value="20">
+            <span class="slider-value" id="max-items-value">20</span>
+          </div>
+          <div class="form-hint">Limit the number of items analyzed per page scan to manage API costs.</div>
+        </div>
+
+        <div class="form-group">
+          <label class="toggle-row">
+            <input type="checkbox" id="auto-scan">
+            <span class="toggle-switch"></span>
+            <div>
+              <div class="toggle-label">Auto-scan on page load</div>
+              <div class="form-hint" style="margin-top:2px;">Automatically analyze items when you visit an auction page</div>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- Scan History -->
+      <div class="card">
+        <h2 class="card-title">📜 Scan History</h2>
+        <div class="history-table" id="history-container">
+          <div class="empty-state">No scan history yet. Visit an auction page and click Scan!</div>
+        </div>
+        <div class="form-actions" style="margin-top:16px;">
+          <button class="btn btn-outline btn-sm" id="clear-history">Clear History</button>
+          <button class="btn btn-outline btn-sm" id="export-history">Export All to CSV</button>
+        </div>
+      </div>
+
+      <!-- About -->
+      <div class="card">
+        <h2 class="card-title">ℹ️ About Estate Scout</h2>
+        <p class="about-text">
+          Estate Scout is an AI-powered research assistant for estate sale browsing.
+          It analyzes auction items and provides real-time market value estimates, flip potential,
+          and comparable sales data.
+        </p>
+        <div class="about-details">
+          <div class="about-item">
+            <span class="about-label">Version</span>
+            <span class="about-value">1.0.0</span>
+          </div>
+          <div class="about-item">
+            <span class="about-label">Supported Sites</span>
+            <span class="about-value">AuctionNinja</span>
+          </div>
+          <div class="about-item">
+            <span class="about-label">Privacy</span>
+            <span class="about-value">All data stored locally. No tracking.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="options.js"></script>
+</body>
+</html>

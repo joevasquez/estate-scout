@@ -1,0 +1,51 @@
+{
+  "manifest_version": 3,
+  "name": "Estate Scout",
+  "version": "1.0.0",
+  "description": "AI-powered research assistant for estate sale browsing. Analyzes auction items and estimates market value in real-time.",
+  "permissions": [
+    "storage",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://www.auctionninja.com/*",
+    "https://auctionninja.com/*",
+    "https://api.anthropic.com/*",
+    "https://api.openai.com/*"
+  ],
+  "background": {
+    "service_worker": "background/service-worker.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.auctionninja.com/*",
+        "https://auctionninja.com/*"
+      ],
+      "js": [
+        "content/parsers/auctionninja.js",
+        "shared/utils.js",
+        "content/content.js"
+      ],
+      "css": [
+        "content/content.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "options_page": "options/options.html",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
