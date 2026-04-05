@@ -469,15 +469,11 @@
     return div.innerHTML;
   }
 
-  // ─── Dashboard URL ───
-  const DASHBOARD_API = 'https://dashboard.joevasquez.com/api/estate-scout';
-
-  // ─── Save Item to Dashboard ───
-  async function saveItemToDashboard(item, btnEl) {
-    if (!item.analysis) return;
+  // ─── Build Save Payload ───
+  function buildSavePayload(item) {
     const a = item.analysis;
-    const payload = {
-      id: `${item.source}-${item.id}`,
+    return {
+      id: `${item.source || 'unknown'}-${item.id}`,
       name: item.name,
       currentBid: item.currentBid,
       estimatedValueLow: a.estimatedValueLow,
@@ -495,24 +491,28 @@
       savedAt: new Date().toISOString(),
       auctionEnds: item.timeLeft || ''
     };
+  }
+
+  // ─── Save Item to Dashboard (via background service worker) ───
+  async function saveItemToDashboard(item, btnEl) {
+    if (!item.analysis) return;
+    const payload = buildSavePayload(item);
 
     try {
-      const resp = await fetch(`${DASHBOARD_API}/save`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+      const response = await chrome.runtime.sendMessage({
+        type: 'SAVE_TO_DASHBOARD',
+        payload
       });
-      if (resp.ok) {
+      if (response && response.success) {
         if (btnEl) {
           btnEl.textContent = '✓ Saved!';
           btnEl.classList.add('es-saved');
         }
       } else {
-        const err = await resp.text();
-        alert(`Save failed: ${err}`);
+        alert(`Save failed: ${response?.error || 'Unknown error'}`);
       }
     } catch (e) {
-      alert(`Could not reach dashboard: ${e.message}`);
+      alert(`Save error: ${e.message}`);
     }
   }
 
@@ -523,17 +523,23 @@
       alert('No deals to save. Run a scan first.');
       return;
     }
-    let saved = 0;
-    for (const item of hotItems) {
-      try {
-        await saveItemToDashboard(item);
-        saved++;
-      } catch (e) { /* continue */ }
-    }
-    const btn = document.getElementById('es-save-all-btn');
-    if (btn) {
-      btn.textContent = `✓ Saved ${saved} items!`;
-      setTimeout(() => { btn.innerHTML = '<span>💾</span> Save All'; }, 2500);
+    const payloads = hotItems.map(item => buildSavePayload(item));
+    try {
+      const response = await chrome.runtime.sendMessage({
+        type: 'SAVE_ALL_TO_DASHBOARD',
+        items: payloads
+      });
+      const btn = document.getElementById('es-save-all-btn');
+      if (response && response.success) {
+        if (btn) {
+          btn.textContent = `✓ Saved ${response.saved} items!`;
+          setTimeout(() => { btn.innerHTML = '<span>💾</span> Save All'; }, 2500);
+        }
+      } else {
+        alert(`Save failed: ${response?.error || 'Unknown error'}`);
+      }
+    } catch (e) {
+      alert(`Save error: ${e.message}`);
     }
   }
 

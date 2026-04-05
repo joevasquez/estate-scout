@@ -3,7 +3,7 @@
  * Fixed-price luxury marketplace for furniture, art, jewelry, fashion.
  * Listing pages: a[data-pk] tiles with data-tn="item-tile-title-anchor-*"
  *   [data-tn="price"] for price, h2 inside anchor for title
- * Detail pages: /id-f_*/ URLs
+ * Detail pages: id-f_* URLs (path pattern)
  */
 
 const FirstDibsParser = {

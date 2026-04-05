@@ -183,7 +183,48 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     getSettings().then(sendResponse);
     return true;
   }
+
+  if (msg.type === 'SAVE_TO_DASHBOARD') {
+    handleSaveToDashboard(msg.payload).then(sendResponse);
+    return true;
+  }
+
+  if (msg.type === 'SAVE_ALL_TO_DASHBOARD') {
+    handleSaveAllToDashboard(msg.items).then(sendResponse);
+    return true;
+  }
 });
+
+// ─── Dashboard Save Handler ───
+const DASHBOARD_API = 'https://dashboard.joevasquez.com/api/estate-scout';
+
+async function handleSaveToDashboard(payload) {
+  try {
+    const resp = await fetch(`${DASHBOARD_API}/save`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (resp.ok) {
+      return { success: true };
+    } else {
+      const err = await resp.text();
+      return { success: false, error: `Dashboard error (${resp.status}): ${err}` };
+    }
+  } catch (e) {
+    return { success: false, error: e.message };
+  }
+}
+
+async function handleSaveAllToDashboard(items) {
+  let saved = 0, errors = 0;
+  for (const payload of items) {
+    const result = await handleSaveToDashboard(payload);
+    if (result.success) saved++;
+    else errors++;
+  }
+  return { success: true, saved, errors };
+}
 
 // ─── Analyze Item Handler ───
 async function handleAnalyzeItem(item) {
