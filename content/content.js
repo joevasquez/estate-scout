@@ -375,7 +375,12 @@
       }
 
       updateItemCard(item);
+      // Inject inline badge on the actual listing card
+      injectInlineBadge(item);
     }
+
+    // After all analyzed, sort inline badges by priority
+    sortInlineBadges();
 
     // Save to scan history
     saveScanHistory(items);
@@ -452,6 +457,167 @@
     const div = document.createElement('div');
     div.textContent = String(str);
     return div.innerHTML;
+  }
+
+  // ─── Inject Inline Badge on Listing Card ───
+  function injectInlineBadge(item) {
+    if (!item.id) return;
+    const el = document.querySelector(`#MainItmID${item.id}`);
+    if (!el) return;
+
+    // Remove existing badge if re-scanning
+    const existing = el.querySelector('.es-inline-badge');
+    if (existing) existing.remove();
+
+    if (item.error) {
+      const badge = document.createElement('div');
+      badge.className = 'es-inline-badge es-inline-error';
+      badge.innerHTML = '⚠️ Analysis failed';
+      el.style.position = 'relative';
+      el.appendChild(badge);
+      return;
+    }
+
+    if (!item.analysis) return;
+
+    const fp = item.analysis.flipPotential;
+    const conf = item.analysis.confidence;
+    const estLow = item.analysis.estimatedValueLow;
+    const estHigh = item.analysis.estimatedValueHigh;
+    const mid = (estLow + estHigh) / 2;
+
+    // Determine priority tier
+    let tier, tierLabel, tierColor, tierBg, tierEmoji;
+    if (fp >= 200 && conf === 'high') {
+      tier = 1; tierLabel = 'BUY NOW'; tierColor = '#fff'; tierBg = '#16a34a'; tierEmoji = '🔥';
+    } else if (fp >= 100) {
+      tier = 2; tierLabel = 'HOT DEAL'; tierColor = '#fff'; tierBg = '#22c55e'; tierEmoji = '🔥';
+    } else if (fp >= 50) {
+      tier = 3; tierLabel = 'GOOD FIND'; tierColor = '#fff'; tierBg = '#eab308'; tierEmoji = '✨';
+    } else if (fp >= 0) {
+      tier = 4; tierLabel = 'FAIR'; tierColor = '#fff'; tierBg = '#6b7280'; tierEmoji = '';
+    } else {
+      tier = 5; tierLabel = 'SKIP'; tierColor = '#fff'; tierBg = '#ef4444'; tierEmoji = '';
+    }
+
+    const badge = document.createElement('div');
+    badge.className = `es-inline-badge es-inline-tier-${tier}`;
+    badge.dataset.flipPotential = fp || 0;
+    badge.dataset.tier = tier;
+    badge.innerHTML = `
+      <div class="es-ib-header" style="background:${tierBg};color:${tierColor}">
+        ${tierEmoji ? tierEmoji + ' ' : ''}${tierLabel}
+        <span class="es-ib-flip">${fp != null ? (fp > 0 ? '+' : '') + fp + '%' : '?'}</span>
+      </div>
+      <div class="es-ib-body">
+        <div class="es-ib-row">
+          <span class="es-ib-label">Est. Value</span>
+          <span class="es-ib-value">$${Math.round(estLow)} – $${Math.round(estHigh)}</span>
+        </div>
+        <div class="es-ib-row">
+          <span class="es-ib-label">Confidence</span>
+          <span class="es-ib-conf es-ib-conf-${conf}">${conf}</span>
+        </div>
+        ${item.analysis.maker && item.analysis.maker !== 'Unknown' ? `
+        <div class="es-ib-row">
+          <span class="es-ib-label">Maker</span>
+          <span class="es-ib-value">${escHTML(item.analysis.maker)}</span>
+        </div>` : ''}
+        ${item.analysis.notes ? `
+        <div class="es-ib-notes">${escHTML(item.analysis.notes.substring(0, 120))}${item.analysis.notes.length > 120 ? '...' : ''}</div>` : ''}
+      </div>
+    `;
+
+    el.style.position = 'relative';
+    el.appendChild(badge);
+
+    // Add glow border for top-tier items
+    if (tier <= 2) {
+      el.style.boxShadow = `0 0 12px ${tierBg}40`;
+      el.style.border = `2px solid ${tierBg}`;
+      el.style.borderRadius = '8px';
+    }
+  }
+
+  // ─── Sort/Highlight Inline Badges by Priority ───
+  function sortInlineBadges() {
+    // Add a summary bar at the top of the item grid
+    const existingSummary = document.getElementById('es-priority-summary');
+    if (existingSummary) existingSummary.remove();
+
+    const analyzed = scannedItems.filter(i => i.analysis);
+    if (analyzed.length === 0) return;
+
+    const hotDeals = analyzed.filter(i => (i.analysis.flipPotential || 0) >= 100);
+    const goodFinds = analyzed.filter(i => { const fp = i.analysis.flipPotential || 0; return fp >= 50 && fp < 100; });
+    const skips = analyzed.filter(i => (i.analysis.flipPotential || 0) < 0);
+
+    // Find the item grid container
+    const gridContainer = document.querySelector('.search-catalog-item') ||
+                          document.querySelector('.search-catalog-item-box')?.parentElement;
+    if (!gridContainer) return;
+
+    const summary = document.createElement('div');
+    summary.id = 'es-priority-summary';
+    summary.innerHTML = `
+      <div class="es-ps-inner">
+        <span class="es-ps-logo">🔍 Estate Scout</span>
+        <span class="es-ps-stat">📊 ${analyzed.length} analyzed</span>
+        ${hotDeals.length > 0 ? `<span class="es-ps-stat es-ps-hot">🔥 ${hotDeals.length} hot deal${hotDeals.length > 1 ? 's' : ''}</span>` : ''}
+        ${goodFinds.length > 0 ? `<span class="es-ps-stat es-ps-good">✨ ${goodFinds.length} good find${goodFinds.length > 1 ? 's' : ''}</span>` : ''}
+        ${skips.length > 0 ? `<span class="es-ps-stat es-ps-skip">⏭ ${skips.length} skip${skips.length > 1 ? 's' : ''}</span>` : ''}
+        <button class="es-ps-btn" id="es-ps-sort-btn">Sort by Value ↓</button>
+        <button class="es-ps-btn" id="es-ps-filter-hot">Show Hot Only</button>
+        <button class="es-ps-btn es-ps-btn-dim" id="es-ps-dim-skips">Dim Skips</button>
+      </div>
+    `;
+    gridContainer.parentElement.insertBefore(summary, gridContainer);
+
+    // Dim skips button
+    document.getElementById('es-ps-dim-skips')?.addEventListener('click', () => {
+      const skipItems = scannedItems.filter(i => (i.analysis?.flipPotential || 0) < 0);
+      skipItems.forEach(item => {
+        const el = document.querySelector(`#MainItmID${item.id}`);
+        if (el) {
+          el.style.opacity = el.style.opacity === '0.3' ? '1' : '0.3';
+        }
+      });
+    });
+
+    // Filter hot only
+    document.getElementById('es-ps-filter-hot')?.addEventListener('click', () => {
+      const btn = document.getElementById('es-ps-filter-hot');
+      const isFiltered = btn.dataset.filtered === 'true';
+      scannedItems.forEach(item => {
+        const el = document.querySelector(`#MainItmID${item.id}`);
+        if (!el) return;
+        if (isFiltered) {
+          el.style.display = '';
+        } else {
+          const fp = item.analysis?.flipPotential || 0;
+          el.style.display = fp >= 100 ? '' : 'none';
+        }
+      });
+      btn.dataset.filtered = isFiltered ? 'false' : 'true';
+      btn.textContent = isFiltered ? 'Show Hot Only' : 'Show All';
+    });
+
+    // Sort by value button
+    document.getElementById('es-ps-sort-btn')?.addEventListener('click', () => {
+      const parent = document.querySelector('.search-catalog-item');
+      if (!parent) return;
+      const boxes = [...parent.querySelectorAll('.search-catalog-item-box[id^="MainItmID"]')];
+      boxes.sort((a, b) => {
+        const aId = a.id.replace('MainItmID', '');
+        const bId = b.id.replace('MainItmID', '');
+        const aItem = scannedItems.find(i => i.id === aId);
+        const bItem = scannedItems.find(i => i.id === bId);
+        const aFp = aItem?.analysis?.flipPotential || -9999;
+        const bFp = bItem?.analysis?.flipPotential || -9999;
+        return bFp - aFp;
+      });
+      boxes.forEach(box => parent.appendChild(box));
+    });
   }
 
   // ─── Initialize ───
