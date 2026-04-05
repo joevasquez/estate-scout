@@ -42,6 +42,9 @@
           <button class="es-btn es-btn-primary" id="es-scan-btn" title="Scan page items">
             <span>⚡</span> Scan
           </button>
+          <button class="es-btn es-save-all-btn" id="es-save-all-btn" title="Save all deals to dashboard">
+            <span>💾</span> Save All
+          </button>
           <button class="es-btn" id="es-export-btn" title="Export to CSV">
             <span>📥</span> CSV
           </button>
@@ -189,6 +192,7 @@
             </div>
           </div>` : ''}
           <div class="es-detail-actions">
+            <button class="es-btn es-btn-save" data-action="save" data-item-id="${item.id}">💾 Save to Dashboard</button>
             <button class="es-btn" data-action="copy" data-item-id="${item.id}">📋 Copy Report</button>
             <a class="es-btn" href="${escHTML(item.url)}" target="_blank" rel="noopener">🔗 View Listing</a>
           </div>
@@ -226,6 +230,12 @@
     // Toggle expand on click
     card.querySelector('.es-item-summary')?.addEventListener('click', () => {
       card.classList.toggle('es-expanded');
+    });
+
+    // Save to dashboard
+    card.querySelector('[data-action="save"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      saveItemToDashboard(item, e.target);
     });
 
     // Copy report
@@ -459,6 +469,74 @@
     return div.innerHTML;
   }
 
+  // ─── Dashboard URL ───
+  const DASHBOARD_API = 'https://dashboard.joevasquez.com/api/estate-scout';
+
+  // ─── Save Item to Dashboard ───
+  async function saveItemToDashboard(item, btnEl) {
+    if (!item.analysis) return;
+    const a = item.analysis;
+    const payload = {
+      id: `${item.source}-${item.id}`,
+      name: item.name,
+      currentBid: item.currentBid,
+      estimatedValueLow: a.estimatedValueLow,
+      estimatedValueHigh: a.estimatedValueHigh,
+      flipPotential: a.flipPotential,
+      confidence: a.confidence,
+      maker: a.maker,
+      era: a.era,
+      style: a.style,
+      source: item.source,
+      url: item.url,
+      image: item.images?.[0] || '',
+      notes: a.notes,
+      status: 'watching',
+      savedAt: new Date().toISOString(),
+      auctionEnds: item.timeLeft || ''
+    };
+
+    try {
+      const resp = await fetch(`${DASHBOARD_API}/save`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (resp.ok) {
+        if (btnEl) {
+          btnEl.textContent = '✓ Saved!';
+          btnEl.classList.add('es-saved');
+        }
+      } else {
+        const err = await resp.text();
+        alert(`Save failed: ${err}`);
+      }
+    } catch (e) {
+      alert(`Could not reach dashboard: ${e.message}`);
+    }
+  }
+
+  // ─── Save All Hot Deals ───
+  async function saveAllDeals() {
+    const hotItems = scannedItems.filter(i => i.analysis && (i.analysis.flipPotential || 0) >= 50);
+    if (hotItems.length === 0) {
+      alert('No deals to save. Run a scan first.');
+      return;
+    }
+    let saved = 0;
+    for (const item of hotItems) {
+      try {
+        await saveItemToDashboard(item);
+        saved++;
+      } catch (e) { /* continue */ }
+    }
+    const btn = document.getElementById('es-save-all-btn');
+    if (btn) {
+      btn.textContent = `✓ Saved ${saved} items!`;
+      setTimeout(() => { btn.innerHTML = '<span>💾</span> Save All'; }, 2500);
+    }
+  }
+
   // ─── Inject Inline Badge on Listing Card ───
   function injectInlineBadge(item) {
     if (!item.id) return;
@@ -685,6 +763,7 @@
     document.getElementById('es-close-btn')?.addEventListener('click', () => toggleSidebar(false));
     document.getElementById('es-scan-btn')?.addEventListener('click', scanPage);
     document.getElementById('es-export-btn')?.addEventListener('click', exportCSV);
+    document.getElementById('es-save-all-btn')?.addEventListener('click', saveAllDeals);
     document.getElementById('es-settings-link')?.addEventListener('click', () => {
       chrome.runtime.sendMessage({ type: 'OPEN_OPTIONS' });
     });
