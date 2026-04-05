@@ -462,7 +462,10 @@
   // ─── Inject Inline Badge on Listing Card ───
   function injectInlineBadge(item) {
     if (!item.id) return;
-    const el = document.querySelector(`#MainItmID${item.id}`);
+    // Try AuctionNinja selector, then LiveAuctioneers, then generic
+    const el = document.querySelector(`#MainItmID${item.id}`) ||
+               document.querySelector(`#card-${item.id}`) ||
+               document.querySelector(`[data-card-key="${item.id}"]`);
     if (!el) return;
 
     // Remove existing badge if re-scanning
@@ -552,9 +555,10 @@
     const goodFinds = analyzed.filter(i => { const fp = i.analysis.flipPotential || 0; return fp >= 50 && fp < 100; });
     const skips = analyzed.filter(i => (i.analysis.flipPotential || 0) < 0);
 
-    // Find the item grid container
+    // Find the item grid container (AuctionNinja or LiveAuctioneers)
     const gridContainer = document.querySelector('.search-catalog-item') ||
-                          document.querySelector('.search-catalog-item-box')?.parentElement;
+                          document.querySelector('.search-catalog-item-box')?.parentElement ||
+                          document.querySelector('.hui-item-card')?.parentElement;
     if (!gridContainer) return;
 
     const summary = document.createElement('div');
@@ -573,11 +577,18 @@
     `;
     gridContainer.parentElement.insertBefore(summary, gridContainer);
 
+    // Helper to find card element for any site
+    function findCardEl(itemId) {
+      return document.querySelector(`#MainItmID${itemId}`) ||
+             document.querySelector(`#card-${itemId}`) ||
+             document.querySelector(`[data-card-key="${itemId}"]`);
+    }
+
     // Dim skips button
     document.getElementById('es-ps-dim-skips')?.addEventListener('click', () => {
       const skipItems = scannedItems.filter(i => (i.analysis?.flipPotential || 0) < 0);
       skipItems.forEach(item => {
-        const el = document.querySelector(`#MainItmID${item.id}`);
+        const el = findCardEl(item.id);
         if (el) {
           el.style.opacity = el.style.opacity === '0.3' ? '1' : '0.3';
         }
@@ -589,7 +600,7 @@
       const btn = document.getElementById('es-ps-filter-hot');
       const isFiltered = btn.dataset.filtered === 'true';
       scannedItems.forEach(item => {
-        const el = document.querySelector(`#MainItmID${item.id}`);
+        const el = findCardEl(item.id);
         if (!el) return;
         if (isFiltered) {
           el.style.display = '';
@@ -604,12 +615,21 @@
 
     // Sort by value button
     document.getElementById('es-ps-sort-btn')?.addEventListener('click', () => {
-      const parent = document.querySelector('.search-catalog-item');
-      if (!parent) return;
-      const boxes = [...parent.querySelectorAll('.search-catalog-item-box[id^="MainItmID"]')];
+      // Try AuctionNinja grid first, then LiveAuctioneers
+      let parent = document.querySelector('.search-catalog-item');
+      let boxes;
+      if (parent) {
+        boxes = [...parent.querySelectorAll('.search-catalog-item-box[id^="MainItmID"]')];
+      } else {
+        parent = document.querySelector('.hui-item-card')?.parentElement;
+        if (parent) {
+          boxes = [...parent.querySelectorAll('.hui-item-card[data-card-key]')];
+        }
+      }
+      if (!parent || !boxes) return;
       boxes.sort((a, b) => {
-        const aId = a.id.replace('MainItmID', '');
-        const bId = b.id.replace('MainItmID', '');
+        const aId = a.dataset?.cardKey || a.id?.replace('MainItmID', '') || '';
+        const bId = b.dataset?.cardKey || b.id?.replace('MainItmID', '') || '';
         const aItem = scannedItems.find(i => i.id === aId);
         const bItem = scannedItems.find(i => i.id === bId);
         const aFp = aItem?.analysis?.flipPotential || -9999;
