@@ -26,11 +26,13 @@
 const AuctionNinjaParser = {
   name: 'AuctionNinja',
   hostname: 'auctionninja.com',
+  // Sites using the same AuctionNinja platform
+  aliasHostnames: ['blackrockgalleries.com'],
 
   matches(url) {
     try {
       const hostname = new URL(url).hostname.replace('www.', '');
-      return hostname === this.hostname;
+      return hostname === this.hostname || this.aliasHostnames.includes(hostname);
     } catch (e) {
       return false;
     }

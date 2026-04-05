@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Estate Scout",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "AI-powered research assistant for estate sale browsing. Analyzes auction items and estimates market value in real-time.",
   "permissions": [
     "storage",
@@ -18,6 +18,12 @@
     "https://catawiki.com/*",
     "https://www.chairish.com/*",
     "https://chairish.com/*",
+    "https://www.1stdibs.com/*",
+    "https://1stdibs.com/*",
+    "https://www.estatesales.net/*",
+    "https://estatesales.net/*",
+    "https://www.blackrockgalleries.com/*",
+    "https://blackrockgalleries.com/*",
     "https://api.anthropic.com/*",
     "https://api.openai.com/*",
     "http://127.0.0.1:18789/*"
@@ -94,6 +100,51 @@
       "js": [
         "shared/utils.js",
         "content/parsers/chairish.js",
+        "content/content.js"
+      ],
+      "css": [
+        "content/content.css"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.1stdibs.com/*",
+        "https://1stdibs.com/*"
+      ],
+      "js": [
+        "shared/utils.js",
+        "content/parsers/firstdibs.js",
+        "content/content.js"
+      ],
+      "css": [
+        "content/content.css"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.estatesales.net/*",
+        "https://estatesales.net/*"
+      ],
+      "js": [
+        "shared/utils.js",
+        "content/parsers/estatesales.js",
+        "content/content.js"
+      ],
+      "css": [
+        "content/content.css"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.blackrockgalleries.com/*",
+        "https://blackrockgalleries.com/*"
+      ],
+      "js": [
+        "shared/utils.js",
+        "content/parsers/auctionninja.js",
         "content/content.js"
       ],
       "css": [
