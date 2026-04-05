@@ -462,10 +462,13 @@
   // ─── Inject Inline Badge on Listing Card ───
   function injectInlineBadge(item) {
     if (!item.id) return;
-    // Try AuctionNinja selector, then LiveAuctioneers, then generic
+    // Try all supported site selectors
     const el = document.querySelector(`#MainItmID${item.id}`) ||
                document.querySelector(`#card-${item.id}`) ||
-               document.querySelector(`[data-card-key="${item.id}"]`);
+               document.querySelector(`[data-card-key="${item.id}"]`) ||
+               document.querySelector(`[data-product-id="${item.id}"]`) ||
+               document.querySelector(`.c-lot-card__container:has(a[href*="/${item.id}"])`) ||
+               item._element;
     if (!el) return;
 
     // Remove existing badge if re-scanning
@@ -579,9 +582,13 @@
 
     // Helper to find card element for any site
     function findCardEl(itemId) {
+      const item = scannedItems.find(i => i.id === itemId);
       return document.querySelector(`#MainItmID${itemId}`) ||
              document.querySelector(`#card-${itemId}`) ||
-             document.querySelector(`[data-card-key="${itemId}"]`);
+             document.querySelector(`[data-card-key="${itemId}"]`) ||
+             document.querySelector(`[data-product-id="${itemId}"]`) ||
+             document.querySelector(`.c-lot-card__container:has(a[href*="/${itemId}"])`) ||
+             item?._element;
     }
 
     // Dim skips button
@@ -615,23 +622,43 @@
 
     // Sort by value button
     document.getElementById('es-ps-sort-btn')?.addEventListener('click', () => {
-      // Try AuctionNinja grid first, then LiveAuctioneers
-      let parent = document.querySelector('.search-catalog-item');
-      let boxes;
+      // Try each site's grid structure
+      let parent, boxes;
+      // AuctionNinja
+      parent = document.querySelector('.search-catalog-item');
       if (parent) {
         boxes = [...parent.querySelectorAll('.search-catalog-item-box[id^="MainItmID"]')];
-      } else {
+      }
+      // LiveAuctioneers
+      if (!boxes?.length) {
         parent = document.querySelector('.hui-item-card')?.parentElement;
-        if (parent) {
-          boxes = [...parent.querySelectorAll('.hui-item-card[data-card-key]')];
-        }
+        if (parent) boxes = [...parent.querySelectorAll('.hui-item-card[data-card-key]')];
+      }
+      // Invaluable
+      if (!boxes?.length) {
+        parent = document.querySelector('.search-lot')?.parentElement;
+        if (parent) boxes = [...parent.querySelectorAll('.search-lot')];
+      }
+      // Catawiki
+      if (!boxes?.length) {
+        parent = document.querySelector('.c-lot-card__container')?.parentElement;
+        if (parent) boxes = [...parent.querySelectorAll('.c-lot-card__container')];
+      }
+      // Chairish
+      if (!boxes?.length) {
+        parent = document.querySelector('.js-product[data-product-id]')?.parentElement;
+        if (parent) boxes = [...parent.querySelectorAll('.js-product[data-product-id]')];
       }
       if (!parent || !boxes) return;
+      function getCardId(el) {
+        return el.dataset?.cardKey || el.dataset?.productId ||
+               el.id?.replace('MainItmID', '') ||
+               el.querySelector('a[href*="/l/"]')?.href?.match(/\/l\/(\d+)/)?.[1] ||
+               el.querySelector('a[href*="auction-lot"]')?.href?.match(/-(\w+)$/)?.[1] || '';
+      }
       boxes.sort((a, b) => {
-        const aId = a.dataset?.cardKey || a.id?.replace('MainItmID', '') || '';
-        const bId = b.dataset?.cardKey || b.id?.replace('MainItmID', '') || '';
-        const aItem = scannedItems.find(i => i.id === aId);
-        const bItem = scannedItems.find(i => i.id === bId);
+        const aItem = scannedItems.find(i => i.id === getCardId(a));
+        const bItem = scannedItems.find(i => i.id === getCardId(b));
         const aFp = aItem?.analysis?.flipPotential || -9999;
         const bFp = bItem?.analysis?.flipPotential || -9999;
         return bFp - aFp;
